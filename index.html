@@ -83,12 +83,13 @@
 
         <section class="card" aria-labelledby="random-title">
           <h2 id="random-title">Random pitch changes</h2>
-          <p>While the tone plays, jump to a random pitch between the start and end notes.</p>
+          <p>Choose a timing mode, enable random changes, then press Play tone. Edits take effect immediately.</p>
           <label class="checkbox-label" for="random-enabled"><input id="random-enabled" type="checkbox"> Enable random changes</label>
           <div class="timing-controls">
             <div class="field"><label for="timing-mode">Timing</label><select id="timing-mode"><option value="fixed">Fixed period</option><option value="variable">Variable period</option></select></div>
-            <div class="field"><label id="period-label" for="period">Period (s)</label><input id="period" type="number" min="0.05" max="86400" step="any" value="1" required></div>
-            <div class="field" id="variance-field" hidden><label for="variance">Variance (s²)</label><input id="variance" type="number" min="0" step="any" value="0.04" required></div>
+            <div class="field"><label for="period">Fixed period (s)</label><input id="period" type="number" min="0.05" max="86400" step="any" value="1" required></div>
+            <div class="field"><label for="mean-period">Mean period (s)</label><input id="mean-period" type="number" min="0.05" max="86400" step="any" value="1" required disabled></div>
+            <div class="field"><label for="variance">Variance (s²)</label><input id="variance" type="number" min="0" step="any" value="0.04" required disabled></div>
           </div>
           <p class="hint" id="timing-help" aria-live="polite"></p>
         </section>

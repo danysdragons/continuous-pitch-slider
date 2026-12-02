@@ -46,6 +46,7 @@ for (const note of NOTES) {
     const span = Number(end.value) - Number(start.value);
     pitch.value = span ? String((note.midi - Number(start.value)) / span * 100) : '0';
     render();
+    schedulePitchChange();
   });
   pianoKeys.set(note.midi, key);
   piano.append(key);
@@ -94,24 +95,32 @@ function updatePiano(midi) {
 const randomEnabled = byId('random-enabled');
 const timingMode = byId('timing-mode');
 const period = byId('period');
+const meanPeriod = byId('mean-period');
 const variance = byId('variance');
 let pitchTimer;
 
 function schedulePitchChange() {
   clearTimeout(pitchTimer);
   const variable = timingMode.value === 'variable';
-  const mean = period.valueAsNumber;
+  period.disabled = variable;
+  meanPeriod.disabled = !variable;
+  variance.disabled = !variable;
+  const activePeriod = variable ? meanPeriod : period;
+  const mean = activePeriod.valueAsNumber;
   const intervalVariance = variable ? variance.valueAsNumber : 0;
-  byId('variance-field').hidden = !variable;
-  byId('period-label').textContent = variable ? 'Mean period (s)' : 'Period (s)';
   let message = '';
-  if (!period.validity.valid) {
+  if (!activePeriod.validity.valid) {
     message = 'Enter a period between 0.05 and 86400 seconds.';
   } else if (variable && !variance.validity.valid) {
     message = 'Enter a variance of zero or greater.';
   }
-  byId('timing-help').textContent = message;
-  if (message || !randomEnabled.checked || !player.voice || player.context.state !== 'running') return;
+  const running = player.voice && player.context.state === 'running';
+  if (!message && randomEnabled.checked) {
+    if (!running) message = 'Press Play tone to start random changes.';
+    else if (start.value === end.value) message = 'Choose two different notes to hear pitch changes.';
+  }
+  byId('timing-help').textContent = message || (randomEnabled.checked ? 'Random pitch changes are active.' : '');
+  if (message || !randomEnabled.checked || !running) return;
   let delay = mean;
   if (intervalVariance > 0) {
     // A log-normal period stays positive even when variance exceeds the squared mean.
@@ -143,8 +152,8 @@ function schedulePitchChange() {
   wait(delay * 1000);
 }
 
-for (const control of [randomEnabled, timingMode, period, variance]) {
-  control.addEventListener('input', schedulePitchChange);
+for (const control of [randomEnabled, timingMode, period, meanPeriod, variance, start, end]) {
+  control.addEventListener(control.matches('select, [type=checkbox]') ? 'change' : 'input', schedulePitchChange);
 }
 
 function updatePlayback() {
