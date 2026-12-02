@@ -81,6 +81,18 @@
           <p id="audio-error" class="error" role="alert" hidden></p>
         </section>
 
+        <section class="card" aria-labelledby="random-title">
+          <h2 id="random-title">Random pitch changes</h2>
+          <p>While the tone plays, jump to a random pitch between the start and end notes.</p>
+          <label class="checkbox-label" for="random-enabled"><input id="random-enabled" type="checkbox"> Enable random changes</label>
+          <div class="timing-controls">
+            <div class="field"><label for="timing-mode">Timing</label><select id="timing-mode"><option value="fixed">Fixed period</option><option value="variable">Variable period</option></select></div>
+            <div class="field"><label id="period-label" for="period">Period (s)</label><input id="period" type="number" min="0.05" max="86400" step="any" value="1" required></div>
+            <div class="field" id="variance-field" hidden><label for="variance">Variance (s²)</label><input id="variance" type="number" min="0" step="any" value="0.04" required></div>
+          </div>
+          <p class="hint" id="timing-help" aria-live="polite"></p>
+        </section>
+
         <section class="card piano-card" aria-labelledby="piano-title">
           <h2 id="piano-title">Piano keyboard</h2>
           <p id="piano-help">Choose a note from C2 to C5. Use ← / → to move between keys and Enter to select. Play tone holds the selected pitch. Markers show the C major scale.</p>

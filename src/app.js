@@ -91,6 +91,62 @@ function updatePiano(midi) {
   }
 }
 
+const randomEnabled = byId('random-enabled');
+const timingMode = byId('timing-mode');
+const period = byId('period');
+const variance = byId('variance');
+let pitchTimer;
+
+function schedulePitchChange() {
+  clearTimeout(pitchTimer);
+  const variable = timingMode.value === 'variable';
+  const mean = period.valueAsNumber;
+  const intervalVariance = variable ? variance.valueAsNumber : 0;
+  byId('variance-field').hidden = !variable;
+  byId('period-label').textContent = variable ? 'Mean period (s)' : 'Period (s)';
+  let message = '';
+  if (!period.validity.valid) {
+    message = 'Enter a period between 0.05 and 86400 seconds.';
+  } else if (variable && !variance.validity.valid) {
+    message = 'Enter a variance of zero or greater.';
+  }
+  byId('timing-help').textContent = message;
+  if (message || !randomEnabled.checked || !player.voice || player.context.state !== 'running') return;
+  let delay = mean;
+  if (intervalVariance > 0) {
+    // A log-normal period stays positive even when variance exceeds the squared mean.
+    const logVariance = intervalVariance > mean ** 2
+      ? Math.log(intervalVariance) - 2 * Math.log(mean) + Math.log1p(mean ** 2 / intervalVariance)
+      : Math.log1p(intervalVariance / mean ** 2);
+    const normal = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+    delay *= Math.exp(Math.sqrt(logVariance) * normal - logVariance / 2);
+  }
+  function jump() {
+    const span = Math.abs(Number(end.value) - Number(start.value));
+    if (span > 0) {
+      // Sample every slider step (or semitone) except the current one.
+      const steps = snap.checked ? span : 10000;
+      const current = snap.checked ? Math.abs(currentPitch().midi - Number(start.value)) : Math.round(Number(pitch.value) * 100);
+      const draw = Math.floor(Math.random() * steps);
+      pitch.value = String(100 * (draw >= current ? draw + 1 : draw) / steps);
+      render();
+    }
+    schedulePitchChange();
+  }
+  // Browser timers accept a signed 32-bit millisecond delay.
+  function wait(milliseconds) {
+    const limit = 2147483647;
+    pitchTimer = milliseconds > limit
+      ? setTimeout(() => wait(milliseconds - limit), limit)
+      : setTimeout(jump, milliseconds);
+  }
+  wait(delay * 1000);
+}
+
+for (const control of [randomEnabled, timingMode, period, variance]) {
+  control.addEventListener('input', schedulePitchChange);
+}
+
 function updatePlayback() {
   const active = Boolean(player.voice);
   const running = active && player.context.state === 'running';
@@ -99,6 +155,7 @@ function updatePlayback() {
   byId('playback-status').classList.toggle('playing', running);
   byId('status-text').textContent = active ? (running ? 'Playing' : 'Audio paused') : 'Stopped';
   updatePiano(currentPitch().midi);
+  schedulePitchChange();
 }
 player.onStateChange = updatePlayback;
 
